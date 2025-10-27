@@ -1,299 +1,395 @@
 import customtkinter as ctk
 import math
 
-# Настройка внешнего вида
-ctk.set_appearance_mode("dark")
-ctk.set_default_color_theme("blue")
 
-root = ctk.CTk()
-root.title("Celestial")
-root.geometry("1920x1080")
+class CelestialBodyFrame:
+    """Класс для представления одного небесного тела в интерфейсе"""
 
-# Главные фреймы
-left_frame = ctk.CTkFrame(root, width=480, corner_radius=0)
-left_frame.pack(side="left", fill="y")
-left_frame.pack_propagate(False)
+    def __init__(self, parent, index, on_remove_callback, on_change_callback):
+        self.parent = parent
+        self.index = index
+        self.on_remove_callback = on_remove_callback
+        self.on_change_callback = on_change_callback
 
-# Правый фрейм с полотном
-right_frame = ctk.CTkFrame(root, corner_radius=0)
-right_frame.pack(side="right", expand=True, fill="both")
+        self.create_widgets()
+        self.setup_bindings()
 
-# Фрейм для кнопок управления временем
-time_buttons_frame = ctk.CTkFrame(right_frame, width=80, fg_color="transparent")
-time_buttons_frame.pack(side="right", fill="y", padx=5, pady=10)
+    def create_widgets(self):
+        """Создает виджеты для отображения и редактирования параметров тела"""
+        self.frame = ctk.CTkFrame(self.parent)
+        self.frame.pack(fill="x", padx=5, pady=2)
 
-# Кнопки управления временем
-t_plus_button = ctk.CTkButton(time_buttons_frame, text="T++", width=70)
-t_plus_button.pack(pady=5)
+        # Поля ввода
+        self.name_entry = self.create_entry_field("Name:", 0, f"Celestial {self.index + 1}")
+        self.mass_entry = self.create_entry_field("Mass:", 1, "1.0")
+        self.radius_entry = self.create_entry_field("Radius:", 1, "1.0", column=2)
+        self.x0_entry = self.create_entry_field("x0:", 2, "0.0")
+        self.y0_entry = self.create_entry_field("y0:", 2, "0.0", column=2)
+        self.vx0_entry = self.create_entry_field("Vx0:", 3, "0.0")
+        self.vy0_entry = self.create_entry_field("Vy0:", 3, "0.0", column=2)
 
-play_button = ctk.CTkButton(time_buttons_frame, text="PLAY", width=70, fg_color="green", hover_color="darkgreen")
-play_button.pack(pady=5)
+        # Кнопка удаления
+        self.remove_button = ctk.CTkButton(
+            self.frame,
+            text="Remove",
+            command=self.remove,
+            fg_color="red",
+            hover_color="darkred"
+        )
+        self.remove_button.grid(row=4, column=0, columnspan=2, pady=5)
 
-t_minus_button = ctk.CTkButton(time_buttons_frame, text="T--", width=70)
-t_minus_button.pack(pady=5)
+        # Настройка весов колонок
+        self.frame.columnconfigure(1, weight=1)
+        self.frame.columnconfigure(3, weight=1)
 
-# Создаем полотно для отрисовки
-canvas_frame = ctk.CTkFrame(right_frame)
-canvas_frame.pack(side="left", expand=True, fill="both", padx=10, pady=10)
+    def create_entry_field(self, label_text, row, default_value, column=0):
+        """Создает пару виджетов: метка и поле ввода"""
+        label = ctk.CTkLabel(self.frame, text=label_text)
+        label.grid(row=row, column=column, sticky="w", padx=5, pady=2)
 
-canvas = ctk.CTkCanvas(canvas_frame, bg="#1e1e1e", highlightthickness=0)
-canvas.pack(fill="both", expand=True)
+        entry = ctk.CTkEntry(self.frame)
+        entry.insert(0, default_value)
+        entry.grid(row=row, column=column + 1, sticky="ew", padx=5, pady=2)
 
-# Переменные для масштабирования и смещения
-scale = 50.0  # пикселей на единицу
-offset_x = 0
-offset_y = 0
-is_panning = False
-last_x = 0
-last_y = 0
+        return entry
 
+    def setup_bindings(self):
+        """Настраивает привязки событий для отслеживания изменений"""
+        for entry in [self.name_entry, self.mass_entry, self.radius_entry,
+                      self.x0_entry, self.y0_entry, self.vx0_entry, self.vy0_entry]:
+            entry.bind("<KeyRelease>", self.on_change_callback)
 
-# Функции для масштабирования и перемещения
-def wheel(event):
-    global scale
-    scale_factor = 1.1 if event.delta > 0 else 0.9
-    scale *= scale_factor
-    redraw_canvas()
+    def remove(self):
+        """Удаляет этот фрейм тела"""
+        self.on_remove_callback(self)
 
-
-def start_pan(event):
-    global is_panning, last_x, last_y
-    is_panning = True
-    last_x = event.x
-    last_y = event.y
-
-
-def pan(event):
-    global offset_x, offset_y, last_x, last_y
-    if is_panning:
-        dx = event.x - last_x
-        dy = event.y - last_y
-        offset_x += dx / scale
-        offset_y += dy / scale
-        last_x = event.x
-        last_y = event.y
-        redraw_canvas()
-
-
-def stop_pan(event):
-    global is_panning
-    is_panning = False
-
-
-# Привязка событий мыши
-canvas.bind("<MouseWheel>", wheel)
-canvas.bind("<ButtonPress-1>", start_pan)
-canvas.bind("<B1-Motion>", pan)
-canvas.bind("<ButtonRelease-1>", stop_pan)
-
-
-def redraw_canvas():
-    canvas.delete("all")
-    draw_grid()
-    draw_celestial_bodies()
-
-
-def draw_grid():
-    width = canvas.winfo_width()
-    height = canvas.winfo_height()
-
-    # Вычисляем видимую область в мировых координатах
-    left = -offset_x
-    top = -offset_y
-    right = width / scale - offset_x
-    bottom = height / scale - offset_y
-
-    # Рисуем сетку
-    grid_step = get_grid_step()
-
-    start_x = math.floor(left / grid_step) * grid_step
-    start_y = math.floor(top / grid_step) * grid_step
-
-    # Вертикальные линии
-    x = start_x
-    while x <= right:
-        canvas_x = (x + offset_x) * scale
-        canvas.create_line(canvas_x, 0, canvas_x, height, fill="#333333", width=1)
-        # Подписи координат
-        if abs(x) > 1e-10:  # избегаем подписи у нуля
-            canvas.create_text(canvas_x + 5, 10, text=f"{x:.1f}", fill="gray", anchor="nw")
-        x += grid_step
-
-    # Горизонтальные линии
-    y = start_y
-    while y <= bottom:
-        canvas_y = (y + offset_y) * scale
-        canvas.create_line(0, canvas_y, width, canvas_y, fill="#333333", width=1)
-        # Подписи координат
-        if abs(y) > 1e-10:  # избегаем подписи у нуля
-            canvas.create_text(10, canvas_y + 5, text=f"{y:.1f}", fill="gray", anchor="nw")
-        y += grid_step
-
-    # Оси координат
-    origin_x = offset_x * scale
-    origin_y = offset_y * scale
-    if 0 <= origin_x <= width:
-        canvas.create_line(origin_x, 0, origin_x, height, fill="#555555", width=2)
-    if 0 <= origin_y <= height:
-        canvas.create_line(0, origin_y, width, origin_y, fill="#555555", width=2)
-
-
-def get_grid_step():
-    # Автоматический выбор шага сетки в зависимости от масштаба
-    ideal_step = 50.0 / scale  # хотим примерно 50 пикселей между линиями
-    power = math.floor(math.log10(ideal_step))
-    base_step = 10 ** power
-
-    if ideal_step / base_step < 2:
-        return base_step
-    elif ideal_step / base_step < 5:
-        return 2 * base_step
-    else:
-        return 5 * base_step
-
-
-def draw_celestial_bodies():
-    for item in celestial_items:
-        entries = item["entries"]
+    def get_data(self):
+        """Возвращает данные тела в виде словаря"""
         try:
-            x0 = float(entries[3].get())
-            y0 = float(entries[4].get())
-            radius = float(entries[2].get())
-
-            # Преобразуем координаты в координаты канваса
-            canvas_x = (x0 + offset_x) * scale
-            canvas_y = (y0 + offset_y) * scale
-            canvas_radius = radius * scale
-
-            # Рисуем тело
-            canvas.create_oval(
-                canvas_x - canvas_radius,
-                canvas_y - canvas_radius,
-                canvas_x + canvas_radius,
-                canvas_y + canvas_radius,
-                fill="lightblue",
-                outline="white"
-            )
-
-            # Подпись с именем
-            canvas.create_text(
-                canvas_x,
-                canvas_y - canvas_radius - 10,
-                text=entries[0].get(),
-                fill="white"
-            )
+            return {
+                "name": self.name_entry.get(),
+                "mass": float(self.mass_entry.get()),
+                "radius": float(self.radius_entry.get()),
+                "x0": float(self.x0_entry.get()),
+                "y0": float(self.y0_entry.get()),
+                "vx0": float(self.vx0_entry.get()),
+                "vy0": float(self.vy0_entry.get())
+            }
         except ValueError:
-            pass  # Игнорируем неверные числовые значения
+            return None
+
+    def destroy(self):
+        """Уничтожает фрейм"""
+        self.frame.destroy()
 
 
-# Фрейм для кнопок
-button_frame = ctk.CTkFrame(left_frame, height=40, fg_color="transparent")
-button_frame.pack(fill="x", pady=5)
+class CelestialListPanel:
+    """Панель со списком небесных тел и управлением"""
 
-# Кнопка добавления
-add_button = ctk.CTkButton(
-    button_frame,
-    text="Add celestial",
-    command=lambda: add_celestial()
-)
-add_button.pack(pady=5)
+    def __init__(self, parent, on_bodies_change_callback):
+        self.parent = parent
+        self.on_bodies_change_callback = on_bodies_change_callback
+        self.celestial_bodies = []
 
-# Прокручиваемый фрейм
-scrollable_frame = ctk.CTkScrollableFrame(
-    left_frame,
-    label_text="Celestial Bodies"
-)
-scrollable_frame.pack(fill="both", expand=True, padx=5, pady=5)
+        self.create_widgets()
 
-celestial_items = []
+    def create_widgets(self):
+        """Создает виджеты панели"""
+        # Основной фрейм
+        self.main_frame = ctk.CTkFrame(self.parent, width=480, corner_radius=0)
+        self.main_frame.pack(side="left", fill="y")
+        self.main_frame.pack_propagate(False)
 
+        # Фрейм для кнопок
+        self.button_frame = ctk.CTkFrame(self.main_frame, height=40, fg_color="transparent")
+        self.button_frame.pack(fill="x", pady=5)
 
-def add_celestial():
-    """Добавляет новый элемент в список небесных тел"""
-    item_frame = ctk.CTkFrame(scrollable_frame)
-    item_frame.pack(fill="x", padx=5, pady=2)
+        # Кнопка добавления
+        self.add_button = ctk.CTkButton(
+            self.button_frame,
+            text="Add celestial",
+            command=self.add_celestial
+        )
+        self.add_button.pack(pady=5)
 
-    # Поля ввода
-    name_label = ctk.CTkLabel(item_frame, text="Name:")
-    name_label.grid(row=0, column=0, sticky="w", padx=5, pady=2)
-    name_entry = ctk.CTkEntry(item_frame)
-    name_entry.insert(0, f"Celestial {len(celestial_items) + 1}")
-    name_entry.grid(row=0, column=1, sticky="ew", padx=5, pady=2)
+        # Прокручиваемый фрейм для списка тел
+        self.scrollable_frame = ctk.CTkScrollableFrame(
+            self.main_frame,
+            label_text="Celestial Bodies"
+        )
+        self.scrollable_frame.pack(fill="both", expand=True, padx=5, pady=5)
 
-    mass_label = ctk.CTkLabel(item_frame, text="Mass:")
-    mass_label.grid(row=1, column=0, sticky="w", padx=5, pady=2)
-    mass_entry = ctk.CTkEntry(item_frame)
-    mass_entry.insert(0, "1.0")
-    mass_entry.grid(row=1, column=1, sticky="ew", padx=5, pady=2)
+    def add_celestial(self):
+        """Добавляет новое небесное тело в список"""
+        body_frame = CelestialBodyFrame(
+            self.scrollable_frame,
+            len(self.celestial_bodies),
+            self.remove_celestial,
+            self.on_bodies_change
+        )
+        self.celestial_bodies.append(body_frame)
+        self.on_bodies_change()
 
-    radius_label = ctk.CTkLabel(item_frame, text="Radius:")
-    radius_label.grid(row=1, column=2, sticky="w", padx=5, pady=2)
-    radius_entry = ctk.CTkEntry(item_frame)
-    radius_entry.insert(0, "1.0")
-    radius_entry.grid(row=1, column=3, sticky="ew", padx=5, pady=2)
+    def remove_celestial(self, body_frame):
+        """Удаляет небесное тело из списка"""
+        body_frame.destroy()
+        self.celestial_bodies.remove(body_frame)
+        self.on_bodies_change()
 
-    # Добавление полей для начальных координат
-    x0_label = ctk.CTkLabel(item_frame, text="x0:")
-    x0_label.grid(row=2, column=0, sticky="w", padx=5, pady=2)
-    x0_entry = ctk.CTkEntry(item_frame)
-    x0_entry.insert(0, "0.0")
-    x0_entry.grid(row=2, column=1, sticky="ew", padx=5, pady=2)
+    def on_bodies_change(self, event=None):
+        """Обработчик изменения параметров тел"""
+        self.on_bodies_change_callback()
 
-    y0_label = ctk.CTkLabel(item_frame, text="y0:")
-    y0_label.grid(row=2, column=2, sticky="w", padx=5, pady=2)
-    y0_entry = ctk.CTkEntry(item_frame)
-    y0_entry.insert(0, "0.0")
-    y0_entry.grid(row=2, column=3, sticky="ew", padx=5, pady=2)
-
-    # Добавление полей для начальных скоростей
-    vx0_label = ctk.CTkLabel(item_frame, text="Vx0:")
-    vx0_label.grid(row=3, column=0, sticky="w", padx=5, pady=2)
-    vx0_entry = ctk.CTkEntry(item_frame)
-    vx0_entry.insert(0, "0.0")
-    vx0_entry.grid(row=3, column=1, sticky="ew", padx=5, pady=2)
-
-    vy0_label = ctk.CTkLabel(item_frame, text="Vy0:")
-    vy0_label.grid(row=3, column=2, sticky="w", padx=5, pady=2)
-    vy0_entry = ctk.CTkEntry(item_frame)
-    vy0_entry.insert(0, "0.0")
-    vy0_entry.grid(row=3, column=3, sticky="ew", padx=5, pady=2)
-
-    remove_button = ctk.CTkButton(
-        item_frame,
-        text="Remove",
-        command=lambda frame=item_frame: remove_celestial(frame),
-        fg_color="red",
-        hover_color="darkred"
-    )
-    remove_button.grid(row=4, column=0, columnspan=2, pady=5)
-
-    item_frame.columnconfigure(1, weight=1)
-    item_frame.columnconfigure(3, weight=1)
-
-    celestial_items.append({
-        "frame": item_frame,
-        "entries": (name_entry, mass_entry, radius_entry, x0_entry, y0_entry, vx0_entry, vy0_entry)
-    })
-
-    # При добавлении нового тела перерисовываем канвас
-    redraw_canvas()
+    def get_bodies_data(self):
+        """Возвращает данные всех тел"""
+        bodies_data = []
+        for body in self.celestial_bodies:
+            data = body.get_data()
+            if data is not None:
+                bodies_data.append(data)
+        return bodies_data
 
 
-def remove_celestial(item_frame):
-    for item in celestial_items:
-        if item["frame"] == item_frame:
-            item["frame"].destroy()
-            celestial_items.remove(item)
-            break
-    redraw_canvas()
+class SimulationCanvas:
+    """Канвас для отображения симуляции с сеткой и небесными телами"""
+
+    def __init__(self, parent):
+        self.parent = parent
+        self.scale = 50.0  # пикселей на единицу
+        self.offset_x = 0
+        self.offset_y = 0
+        self.is_panning = False
+        self.last_x = 0
+        self.last_y = 0
+
+        self.create_widgets()
+        self.setup_bindings()
+
+    def create_widgets(self):
+        """Создает виджеты канваса"""
+        self.canvas_frame = ctk.CTkFrame(self.parent)
+        self.canvas_frame.pack(side="left", expand=True, fill="both", padx=10, pady=10)
+
+        self.canvas = ctk.CTkCanvas(self.canvas_frame, bg="#1e1e1e", highlightthickness=0)
+        self.canvas.pack(fill="both", expand=True)
+
+        # Привязка изменения размера для перерисовки
+        self.canvas_frame.bind("<Configure>", lambda event: self.redraw())
+
+    def setup_bindings(self):
+        """Настраивает привязки событий мыши"""
+        self.canvas.bind("<MouseWheel>", self.on_wheel)
+        self.canvas.bind("<ButtonPress-1>", self.on_button_press)
+        self.canvas.bind("<B1-Motion>", self.on_pan)
+        self.canvas.bind("<ButtonRelease-1>", self.on_button_release)
+
+    def on_wheel(self, event):
+        """Обработчик масштабирования колесом мыши"""
+        scale_factor = 1.1 if event.delta > 0 else 0.9
+        self.scale *= scale_factor
+        self.redraw()
+
+    def on_button_press(self, event):
+        """Обработчик начала перемещения"""
+        self.is_panning = True
+        self.last_x = event.x
+        self.last_y = event.y
+
+    def on_pan(self, event):
+        """Обработчик перемещения канваса"""
+        if self.is_panning:
+            dx = event.x - self.last_x
+            dy = event.y - self.last_y
+            self.offset_x += dx / self.scale
+            self.offset_y += dy / self.scale
+            self.last_x = event.x
+            self.last_y = event.y
+            self.redraw()
+
+    def on_button_release(self, event):
+        """Обработчик окончания перемещения"""
+        self.is_panning = False
+
+    def draw_grid(self):
+        """Рисует координатную сетку"""
+        width = self.canvas.winfo_width()
+        height = self.canvas.winfo_height()
+
+        # Вычисляем видимую область в мировых координатах
+        left = -self.offset_x
+        top = -self.offset_y
+        right = width / self.scale - self.offset_x
+        bottom = height / self.scale - self.offset_y
+
+        # Рисуем сетку
+        grid_step = self.get_grid_step()
+
+        start_x = math.floor(left / grid_step) * grid_step
+        start_y = math.floor(top / grid_step) * grid_step
+
+        # Вертикальные линии
+        x = start_x
+        while x <= right:
+            canvas_x = (x + self.offset_x) * self.scale
+            self.canvas.create_line(canvas_x, 0, canvas_x, height, fill="#333333", width=1)
+            # Подписи координат
+            if abs(x) > 1e-10:  # избегаем подписи у нуля
+                self.canvas.create_text(canvas_x + 5, 10, text=f"{x:.1f}", fill="gray", anchor="nw")
+            x += grid_step
+
+        # Горизонтальные линии
+        y = start_y
+        while y <= bottom:
+            canvas_y = (y + self.offset_y) * self.scale
+            self.canvas.create_line(0, canvas_y, width, canvas_y, fill="#333333", width=1)
+            # Подписи координат
+            if abs(y) > 1e-10:  # избегаем подписи у нуля
+                self.canvas.create_text(10, canvas_y + 5, text=f"{y:.1f}", fill="gray", anchor="nw")
+            y += grid_step
+
+        # Оси координат
+        origin_x = self.offset_x * self.scale
+        origin_y = self.offset_y * self.scale
+        if 0 <= origin_x <= width:
+            self.canvas.create_line(origin_x, 0, origin_x, height, fill="#555555", width=2)
+        if 0 <= origin_y <= height:
+            self.canvas.create_line(0, origin_y, width, origin_y, fill="#555555", width=2)
+
+    def get_grid_step(self):
+        """Вычисляет оптимальный шаг сетки в зависимости от масштаба"""
+        ideal_step = 50.0 / self.scale  # хотим примерно 50 пикселей между линиями
+        power = math.floor(math.log10(ideal_step))
+        base_step = 10 ** power
+
+        if ideal_step / base_step < 2:
+            return base_step
+        elif ideal_step / base_step < 5:
+            return 2 * base_step
+        else:
+            return 5 * base_step
+
+    def draw_celestial_bodies(self, bodies_data):
+        """Рисует небесные тела на канвасе"""
+        for body in bodies_data:
+            try:
+                x0 = body["x0"]
+                y0 = body["y0"]
+                radius = body["radius"]
+
+                # Преобразуем координаты в координаты канваса
+                canvas_x = (x0 + self.offset_x) * self.scale
+                canvas_y = (y0 + self.offset_y) * self.scale
+                canvas_radius = radius * self.scale
+
+                # Рисуем тело
+                self.canvas.create_oval(
+                    canvas_x - canvas_radius,
+                    canvas_y - canvas_radius,
+                    canvas_x + canvas_radius,
+                    canvas_y + canvas_radius,
+                    fill="lightblue",
+                    outline="white"
+                )
+
+                # Подпись с именем
+                self.canvas.create_text(
+                    canvas_x,
+                    canvas_y - canvas_radius - 10,
+                    text=body["name"],
+                    fill="white"
+                )
+            except (KeyError, ValueError):
+                pass  # Игнорируем неверные данные
+
+    def redraw(self, bodies_data=None):
+        """Перерисовывает канвас"""
+        self.canvas.delete("all")
+        self.draw_grid()
+        if bodies_data:
+            self.draw_celestial_bodies(bodies_data)
 
 
-# При изменении размера окна перерисовываем канвас
-canvas_frame.bind("<Configure>", lambda event: redraw_canvas())
+class ControlPanel:
+    """Панель управления с кнопками контроля времени"""
 
-root.protocol("WM_DELETE_WINDOW", lambda: root.destroy())
+    def __init__(self, parent):
+        self.parent = parent
+        self.create_widgets()
 
-# Добавляем начальный элемент
-add_celestial()
+    def create_widgets(self):
+        """Создает виджеты панели управления"""
+        self.main_frame = ctk.CTkFrame(self.parent, width=80, fg_color="transparent")
+        self.main_frame.pack(side="right", fill="y", padx=5, pady=10)
 
-root.mainloop()
+        # Кнопки управления временем
+        self.t_plus_button = ctk.CTkButton(self.main_frame, text="T++", width=70)
+        self.t_plus_button.pack(pady=5)
+
+        self.play_button = ctk.CTkButton(
+            self.main_frame,
+            text="PLAY",
+            width=70,
+            fg_color="green",
+            hover_color="darkgreen"
+        )
+        self.play_button.pack(pady=5)
+
+        self.t_minus_button = ctk.CTkButton(self.main_frame, text="T--", width=70)
+        self.t_minus_button.pack(pady=5)
+
+
+class CelestialSimulationApp:
+    """Главный класс приложения для симуляции небесных тел"""
+
+    def __init__(self):
+        self.root = None
+        self.celestial_panel = None
+        self.simulation_canvas = None
+        self.control_panel = None
+
+        self.setup_app()
+
+    def setup_app(self):
+        """Настраивает главное окно приложения"""
+        # Настройка внешнего вида
+        ctk.set_appearance_mode("dark")
+        ctk.set_default_color_theme("blue")
+
+        # Создание главного окна
+        self.root = ctk.CTk()
+        self.root.title("Celestial Simulation")
+        self.root.geometry("1920x1080")
+
+        # Создание правого фрейма для канваса и управления
+        right_frame = ctk.CTkFrame(self.root, corner_radius=0)
+        right_frame.pack(side="right", expand=True, fill="both")
+
+        # Инициализация компонентов
+        self.celestial_panel = CelestialListPanel(self.root, self.on_bodies_change)
+        self.simulation_canvas = SimulationCanvas(right_frame)
+        self.control_panel = ControlPanel(right_frame)
+
+        # Обработка закрытия окна
+        self.root.protocol("WM_DELETE_WINDOW", self.on_close)
+
+        # Добавляем начальное тело
+        self.celestial_panel.add_celestial()
+
+    def on_bodies_change(self):
+        """Обработчик изменения списка тел или их параметров"""
+        bodies_data = self.celestial_panel.get_bodies_data()
+        self.simulation_canvas.redraw(bodies_data)
+
+    def on_close(self):
+        """Обработчик закрытия приложения"""
+        self.root.destroy()
+
+    def run(self):
+        """Запускает главный цикл приложения"""
+        self.root.mainloop()
+
+
+# Точка входа в приложение
+if __name__ == "__main__":
+    app = CelestialSimulationApp()
+    app.run()
