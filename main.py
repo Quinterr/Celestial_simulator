@@ -13,6 +13,14 @@ left_frame = ctk.CTkFrame(root, width=480, corner_radius=0)
 left_frame.pack(side="left", fill="y")
 left_frame.pack_propagate(False)
 
+# Правый фрейм с полотном
+right_frame = ctk.CTkFrame(root, corner_radius=0)
+right_frame.pack(side="right", expand=True, fill="both")
+
+# Создаем полотно для отрисовки событий
+canvas = ctk.CTkCanvas(right_frame, bg="#2b2b2b", highlightthickness=0)
+canvas.pack(fill="both", expand=True, padx=10, pady=10)
+
 # Фрейм для кнопок
 button_frame = ctk.CTkFrame(left_frame, height=40, fg_color="transparent")
 button_frame.pack(fill="x", pady=5)
@@ -53,10 +61,36 @@ def add_celestial():
     mass_entry.grid(row=1, column=1, sticky="ew", padx=5, pady=2)
 
     radius_label = ctk.CTkLabel(item_frame, text="Radius:")
-    radius_label.grid(row=2, column=0, sticky="w", padx=5, pady=2)
+    radius_label.grid(row=1, column=2, sticky="w", padx=5, pady=2)
     radius_entry = ctk.CTkEntry(item_frame)
     radius_entry.insert(0, "1.0")
-    radius_entry.grid(row=2, column=1, sticky="ew", padx=5, pady=2)
+    radius_entry.grid(row=1, column=3, sticky="ew", padx=5, pady=2)
+
+    # Добавление полей для начальных координат
+    x0_label = ctk.CTkLabel(item_frame, text="x0:")
+    x0_label.grid(row=2, column=0, sticky="w", padx=5, pady=2)
+    x0_entry = ctk.CTkEntry(item_frame)
+    x0_entry.insert(0, "0.0")
+    x0_entry.grid(row=2, column=1, sticky="ew", padx=5, pady=2)
+
+    y0_label = ctk.CTkLabel(item_frame, text="y0:")
+    y0_label.grid(row=2, column=2, sticky="w", padx=5, pady=2)
+    y0_entry = ctk.CTkEntry(item_frame)
+    y0_entry.insert(0, "0.0")
+    y0_entry.grid(row=2, column=3, sticky="ew", padx=5, pady=2)
+
+    # Добавление полей для начальных скоростей
+    vx0_label = ctk.CTkLabel(item_frame, text="Vx0:")
+    vx0_label.grid(row=3, column=0, sticky="w", padx=5, pady=2)
+    vx0_entry = ctk.CTkEntry(item_frame)
+    vx0_entry.insert(0, "0.0")
+    vx0_entry.grid(row=3, column=1, sticky="ew", padx=5, pady=2)
+
+    vy0_label = ctk.CTkLabel(item_frame, text="Vy0:")
+    vy0_label.grid(row=3, column=2, sticky="w", padx=5, pady=2)
+    vy0_entry = ctk.CTkEntry(item_frame)
+    vy0_entry.insert(0, "0.0")
+    vy0_entry.grid(row=3, column=3, sticky="ew", padx=5, pady=2)
 
     remove_button = ctk.CTkButton(
         item_frame,
@@ -65,12 +99,12 @@ def add_celestial():
         fg_color="red",
         hover_color="darkred"
     )
-    remove_button.grid(row=3, column=0, columnspan=2, pady=5)
+    remove_button.grid(row=4, column=0, columnspan=2, pady=5)
 
     item_frame.columnconfigure(1, weight=1)
     celestial_items.append({
         "frame": item_frame,
-        "entries": (name_entry, mass_entry, radius_entry)
+        "entries": (name_entry, mass_entry, radius_entry, x0_entry, y0_entry, vx0_entry, vy0_entry)
     })
 
 def remove_celestial(item_frame):
