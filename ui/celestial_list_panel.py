@@ -71,7 +71,7 @@ class CelestialListPanel:
     def set_bodies_data(self, bodies_data):
         """Устанавливает данные для всех небесных тел"""
         # Удаляем все текущие тела
-        for body_frame in self.celestial_bodies:
+        for body_frame in self.celestial_bodies[:]:  # Используем копию списка для безопасного удаления
             body_frame.destroy()
         self.celestial_bodies.clear()
 

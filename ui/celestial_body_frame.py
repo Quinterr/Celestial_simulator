@@ -78,27 +78,53 @@ class CelestialBodyFrame:
             return None
 
     def set_data(self, data):
-        """Устанавливает данные тела из словаря"""
-        self.name_entry.delete(0, 'end')
-        self.name_entry.insert(0, data.get('name', f'Celestial {self.index + 1}'))
+        """Устанавливает данные тела из массива значений"""
+        # Проверяем, что data - это список/кортеж с достаточным количеством элементов
+        if isinstance(data, (list, tuple)) and len(data) >= 7:
+            # Предполагаем порядок: [name, mass, radius, x0, y0, vx0, vy0]
+            self.name_entry.delete(0, 'end')
+            self.name_entry.insert(0, str(data[0]))
 
-        self.mass_entry.delete(0, 'end')
-        self.mass_entry.insert(0, str(data.get('mass', 1.0)))
+            self.mass_entry.delete(0, 'end')
+            self.mass_entry.insert(0, str(data[1]))
 
-        self.radius_entry.delete(0, 'end')
-        self.radius_entry.insert(0, str(data.get('radius', 1.0)))
+            self.radius_entry.delete(0, 'end')
+            self.radius_entry.insert(0, str(data[2]))
 
-        self.x0_entry.delete(0, 'end')
-        self.x0_entry.insert(0, str(data.get('x0', 0.0)))
+            self.x0_entry.delete(0, 'end')
+            self.x0_entry.insert(0, str(data[3]))
 
-        self.y0_entry.delete(0, 'end')
-        self.y0_entry.insert(0, str(data.get('y0', 0.0)))
+            self.y0_entry.delete(0, 'end')
+            self.y0_entry.insert(0, str(data[4]))
 
-        self.vx0_entry.delete(0, 'end')
-        self.vx0_entry.insert(0, str(data.get('vx0', 0.0)))
+            self.vx0_entry.delete(0, 'end')
+            self.vx0_entry.insert(0, str(data[5]))
 
-        self.vy0_entry.delete(0, 'end')
-        self.vy0_entry.insert(0, str(data.get('vy0', 0.0)))
+            self.vy0_entry.delete(0, 'end')
+            self.vy0_entry.insert(0, str(data[6]))
+
+        elif isinstance(data, dict):
+            # Обратная совместимость со словарем
+            self.name_entry.delete(0, 'end')
+            self.name_entry.insert(0, data.get('name', f'Celestial {self.index + 1}'))
+
+            self.mass_entry.delete(0, 'end')
+            self.mass_entry.insert(0, str(data.get('mass', 1.0)))
+
+            self.radius_entry.delete(0, 'end')
+            self.radius_entry.insert(0, str(data.get('radius', 1.0)))
+
+            self.x0_entry.delete(0, 'end')
+            self.x0_entry.insert(0, str(data.get('x0', 0.0)))
+
+            self.y0_entry.delete(0, 'end')
+            self.y0_entry.insert(0, str(data.get('y0', 0.0)))
+
+            self.vx0_entry.delete(0, 'end')
+            self.vx0_entry.insert(0, str(data.get('vx0', 0.0)))
+
+            self.vy0_entry.delete(0, 'end')
+            self.vy0_entry.insert(0, str(data.get('vy0', 0.0)))
 
     def destroy(self):
         """Уничтожает фрейм"""
