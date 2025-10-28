@@ -8,6 +8,8 @@ class ControlPanel:
     def __init__(self, parent, celestial_panel):
         self.parent = parent
         self.celestial_panel = celestial_panel
+        self.is_playing = False
+        self.after_id = None
         self.create_widgets()
 
     def create_widgets(self):
@@ -46,7 +48,32 @@ class ControlPanel:
         calcs.timeincr(0.01, celestial_panel=self.celestial_panel)
 
     def play_pressed(self):
-        print("Кнопка PLAY нажата")
+        if not self.is_playing:
+            # Запускаем непрерывное выполнение
+            self.is_playing = True
+            self.play_button.configure(
+                text="PAUSE",
+                fg_color="red",
+                hover_color="darkred"
+            )
+            self._continue_play()
+        else:
+            # Останавливаем выполнение
+            self.is_playing = False
+            self.play_button.configure(
+                text="PLAY",
+                fg_color="green",
+                hover_color="darkgreen"
+            )
+            if self.after_id:
+                self.parent.after_cancel(self.after_id)
+                self.after_id = None
+
+    def _continue_play(self):
+        """Рекурсивно вызывает timeincr с интервалом"""
+        if self.is_playing:
+            calcs.timeincr(0.01, celestial_panel=self.celestial_panel)
+            self.after_id = self.parent.after(10, self._continue_play)  # 10ms интервал
 
     def t_minus_pressed(self):
         print("Кнопка T-- нажата")
