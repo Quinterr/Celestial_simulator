@@ -33,7 +33,7 @@ class CelestialSimulationApp:
         # Инициализация компонентов
         self.celestial_panel = CelestialListPanel(self.root, self.on_bodies_change)
         self.simulation_canvas = SimulationCanvas(right_frame)
-        self.control_panel = ControlPanel(right_frame)
+        self.control_panel = ControlPanel(self.root, self.celestial_panel)
 
         # Обработка закрытия окна
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)

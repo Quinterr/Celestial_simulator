@@ -5,8 +5,9 @@ import utils.calculations as calcs
 class ControlPanel:
     """Панель управления с кнопками контроля времени"""
 
-    def __init__(self, parent):
+    def __init__(self, parent, celestial_panel):
         self.parent = parent
+        self.celestial_panel = celestial_panel
         self.create_widgets()
 
     def create_widgets(self):
@@ -42,8 +43,7 @@ class ControlPanel:
         self.t_minus_button.pack(pady=5)
 
     def t_plus_pressed(self):
-        calcs.timeincr(0.01)
-        print("Кнопка T++ нажата")
+        calcs.timeincr(0.01, celestial_panel=self.celestial_panel)
 
     def play_pressed(self):
         print("Кнопка PLAY нажата")
