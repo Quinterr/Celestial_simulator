@@ -6,6 +6,8 @@ GRID_COLOR = "#333333"
 AXIS_COLOR = "#555555"
 BODY_COLOR = "lightblue"
 
+GravityCons = 6.6743 * (10 ** -11)
+
 # Значения по умолчанию для небесных тел
 DEFAULT_BODY_VALUES = {
     "name": "Celestial",
