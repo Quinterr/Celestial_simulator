@@ -68,4 +68,26 @@ class CelestialListPanel:
                 bodies_data.append(data)
         return bodies_data
 
-    #TODO: create def set_bodies_data(self):
+    def set_bodies_data(self, bodies_data):
+        """Устанавливает данные для всех небесных тел"""
+        # Удаляем все текущие тела
+        for body_frame in self.celestial_bodies:
+            body_frame.destroy()
+        self.celestial_bodies.clear()
+
+        # Создаем новые тела с переданными данными
+        for i, body_data in enumerate(bodies_data):
+            body_frame = CelestialBodyFrame(
+                self.scrollable_frame,
+                i,
+                self.remove_celestial,
+                self.on_bodies_change
+            )
+
+            # Устанавливаем данные для каждого тела
+            body_frame.set_data(body_data)
+
+            self.celestial_bodies.append(body_frame)
+
+        # Уведомляем об изменении
+        self.on_bodies_change()

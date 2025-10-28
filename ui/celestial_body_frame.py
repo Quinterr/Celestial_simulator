@@ -77,6 +77,29 @@ class CelestialBodyFrame:
         except ValueError:
             return None
 
+    def set_data(self, data):
+        """Устанавливает данные тела из словаря"""
+        self.name_entry.delete(0, 'end')
+        self.name_entry.insert(0, data.get('name', f'Celestial {self.index + 1}'))
+
+        self.mass_entry.delete(0, 'end')
+        self.mass_entry.insert(0, str(data.get('mass', 1.0)))
+
+        self.radius_entry.delete(0, 'end')
+        self.radius_entry.insert(0, str(data.get('radius', 1.0)))
+
+        self.x0_entry.delete(0, 'end')
+        self.x0_entry.insert(0, str(data.get('x0', 0.0)))
+
+        self.y0_entry.delete(0, 'end')
+        self.y0_entry.insert(0, str(data.get('y0', 0.0)))
+
+        self.vx0_entry.delete(0, 'end')
+        self.vx0_entry.insert(0, str(data.get('vx0', 0.0)))
+
+        self.vy0_entry.delete(0, 'end')
+        self.vy0_entry.insert(0, str(data.get('vy0', 0.0)))
+
     def destroy(self):
         """Уничтожает фрейм"""
         self.frame.destroy()
