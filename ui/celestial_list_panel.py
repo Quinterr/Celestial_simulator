@@ -67,3 +67,5 @@ class CelestialListPanel:
             if data is not None:
                 bodies_data.append(data)
         return bodies_data
+
+    #TODO: create def set_bodies_data(self):

@@ -4,6 +4,7 @@ import math
 
 def timeincr(t):
     bodylist = celestial_list.get_bodies_data()
+    temp = []
     for body in bodylist:
         Fx, Fy = 0, 0
         mass = body['mass']
@@ -29,5 +30,8 @@ def timeincr(t):
         body['y0'] = y + Vy * t + (ay * (t ** 2)) / 2
         body['vx0'] = Vx + ax * t
         body['vy0'] = Vy + ay * t
+        celestial_data = [body['name'], body['radius'], body['x0'], body['y0'], body['vx0'], body['vy0']]
+        temp.append(celestial_data)
+
 
     TIME += t
