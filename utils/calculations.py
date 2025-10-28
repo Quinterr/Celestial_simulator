@@ -1,8 +1,8 @@
 from utils.constants import GravityCons as G
+from ui.celestial_list_panel import CelestialListPanel as celestial_panel
 import math
 
-
-def timeincr(t, celestial_panel):
+def timeincr(t):
     """Обновляет позиции тел через время t"""
     bodylist = celestial_panel.get_bodies_data()
     temp = []
